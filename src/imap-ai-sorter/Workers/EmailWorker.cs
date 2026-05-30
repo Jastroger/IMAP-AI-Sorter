@@ -80,10 +80,9 @@ public sealed class EmailWorker : BackgroundService
                 await _imapService.MoveEmailToFolderAsync(email.UniqueId, targetFolder, cancellationToken);
 
                 _logger.LogInformation(
-                    "Moved email {UniqueId} to folder {TargetFolder} (category {Category})",
+                    "Moved email {UniqueId} to folder {TargetFolder}",
                     email.UniqueId,
-                    targetFolder,
-                    category);
+                    targetFolder);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
