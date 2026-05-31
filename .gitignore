@@ -1,3 +1,5 @@
 **/bin/
 **/obj/
 /.vs
+*.csproj.user
+src/imap-ai-sorter/appsettings.Local.json

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/imap-ai-sorter.Core/imap-ai-sorter.Core.csproj" />
     <Project Path="src/imap-ai-sorter/imap-ai-sorter.csproj" />
   </Folder>
   <Folder Name="/tests/">
