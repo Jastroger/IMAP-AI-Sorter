@@ -52,6 +52,7 @@ public sealed class MainForm : Form
     private readonly DataGridView _overridesGrid = new();
     private readonly GroupBox _developerGroup = new();
     private readonly Button _markInboxUnreadButton = new();
+    private readonly Button _manualResortButton = new();
 
     public MainForm(
         LocalSettingsService settingsService,
@@ -332,9 +333,15 @@ public sealed class MainForm : Form
         var addButton = new Button { Text = "Hinzufügen", AutoSize = true, Padding = new Padding(12, 6, 12, 6) };
         addButton.Click += (_, _) => _overrideRows.Add(new OverrideRuleRow());
 
+        _manualResortButton.Text = "INBOX erneut sortieren";
+        _manualResortButton.AutoSize = true;
+        _manualResortButton.Padding = new Padding(12, 6, 12, 6);
+        _manualResortButton.Click += async (_, _) => await MarkInboxUnreadAsync();
+
         buttons.Controls.Add(saveButton);
         buttons.Controls.Add(deleteButton);
         buttons.Controls.Add(addButton);
+        buttons.Controls.Add(_manualResortButton);
         layout.Controls.Add(buttons, 0, 1);
 
         page.Controls.Add(layout);
@@ -562,6 +569,7 @@ public sealed class MainForm : Form
         }
 
         _markInboxUnreadButton.Enabled = false;
+        _manualResortButton.Enabled = false;
         _statusService.DeveloperActionStarted("INBOX als ungelesen markieren");
 
         try
@@ -569,6 +577,7 @@ public sealed class MainForm : Form
             var count = await _imapService.MarkInboxEmailsUnreadAsync(CancellationToken.None);
             _statusService.UnreadFetched(count);
             _statusService.DeveloperActionCompleted($"{count} INBOX-E-Mails als ungelesen markiert");
+            _controlService.WakeWorker();
             MessageBox.Show(this, $"{count} E-Mails wurden als ungelesen markiert.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)
@@ -579,6 +588,7 @@ public sealed class MainForm : Form
         finally
         {
             _markInboxUnreadButton.Enabled = true;
+            _manualResortButton.Enabled = true;
         }
     }
 
