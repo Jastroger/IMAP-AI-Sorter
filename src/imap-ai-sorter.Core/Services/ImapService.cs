@@ -73,7 +73,7 @@ public sealed class ImapService : IImapService, IAsyncDisposable
         }
     }
 
-    public async Task<IReadOnlyList<UniqueId>> SearchUnreadEmailIdsAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<UniqueId>> SearchInboxIdsAsync(bool includeRead, CancellationToken cancellationToken)
     {
         await _clientLock.WaitAsync(cancellationToken);
         try
@@ -84,14 +84,14 @@ public sealed class ImapService : IImapService, IAsyncDisposable
             _statusService.ReportProgress("INBOX wird geöffnet");
             await inbox.OpenAsync(FolderAccess.ReadWrite, cancellationToken);
 
-            _statusService.ReportProgress("Ungelesene E-Mails werden gesucht");
-            var uids = await inbox.SearchAsync(SearchQuery.NotSeen, cancellationToken);
-            _statusService.ReportProgress($"{uids.Count} ungelesene E-Mails gefunden");
+            _statusService.ReportProgress(includeRead ? "Alle INBOX-E-Mails werden gesucht" : "Ungelesene E-Mails werden gesucht");
+            var uids = await inbox.SearchAsync(includeRead ? SearchQuery.All : SearchQuery.NotSeen, cancellationToken);
+            _statusService.ReportProgress($"{uids.Count} E-Mails für diesen Lauf gefunden");
             return uids.ToList();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to search unread emails");
+            _logger.LogError(ex, "Failed to search inbox");
             await ReconnectAsync(cancellationToken);
             return [];
         }

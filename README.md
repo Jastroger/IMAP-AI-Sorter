@@ -42,3 +42,5 @@ Manual corrections can be added through configuration. Matching rules are applie
 Available match fields are `SenderContains`, `SenderDomain`, and `SubjectContains`. If several fields are set on one rule, all of them must match.
 
 If you want to re-run sorting manually after a cycle has already completed, use **Korrekturen → INBOX erneut sortieren** in the UI.
+
+The requested pass includes read messages in INBOX without first marking them unread. It uses the normal classification and move rules and does not revisit filed folders. Stop cancels a queued pass.

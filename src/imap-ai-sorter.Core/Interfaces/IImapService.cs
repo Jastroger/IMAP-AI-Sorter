@@ -7,7 +7,7 @@ public interface IImapService
 {
     Task<IReadOnlyList<string>> GetAvailableFolderNamesAsync(CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<UniqueId>> SearchUnreadEmailIdsAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<UniqueId>> SearchInboxIdsAsync(bool includeRead, CancellationToken cancellationToken);
 
     Task<EmailDto?> FetchEmailAsync(UniqueId uid, int position, int totalCount, CancellationToken cancellationToken);
 

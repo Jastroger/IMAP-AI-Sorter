@@ -336,7 +336,15 @@ public sealed class MainForm : Form
         _manualResortButton.Text = "INBOX erneut sortieren";
         _manualResortButton.AutoSize = true;
         _manualResortButton.Padding = new Padding(12, 6, 12, 6);
-        _manualResortButton.Click += async (_, _) => await MarkInboxUnreadAsync();
+        _manualResortButton.Click += (_, _) =>
+        {
+            if (MessageBox.Show(this, "Im nächsten Lauf auch gelesene E-Mails im Posteingang neu einordnen und verschieben? Dabei können API-Kosten entstehen. Bereits einsortierte Ordner bleiben unverändert.",
+                    Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.OK)
+                return;
+            MessageBox.Show(this, _controlService.RequestResort()
+                ? "Der nächste Lauf berücksichtigt alle Nachrichten im Posteingang."
+                : "Bitte die Sortierung starten oder den bereits vorgemerkten Lauf abwarten.", Text);
+        };
 
         buttons.Controls.Add(saveButton);
         buttons.Controls.Add(deleteButton);
