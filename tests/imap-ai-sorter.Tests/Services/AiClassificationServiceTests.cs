@@ -61,6 +61,25 @@ public sealed class AiClassificationServiceTests
     }
 
     [Fact]
+    public async Task ClassifyEmailAsync_ReturnsComparableExistingFolder_WhenResponseUsesDifferentSeparators()
+    {
+        var handler = new StubHttpMessageHandler((_, _) =>
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"output\":[{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"IT Entwicklung\"}]}]}", Encoding.UTF8, "application/json")
+            });
+
+        var service = CreateService(handler);
+
+        var result = await service.ClassifyEmailAsync(
+            new EmailDto(new UniqueId(1), "sender@test.com", "Subject", "Body", new DateTimeOffset(2026, 5, 31, 10, 30, 0, TimeSpan.Zero)),
+            AvailableFolders,
+            CancellationToken.None);
+
+        Assert.Equal("IT & Entwicklung", result);
+    }
+
+    [Fact]
     public async Task ClassifyEmailAsync_ReturnsInbox_WhenApiCallFails()
     {
         var handler = new StubHttpMessageHandler((_, _) => new HttpResponseMessage(HttpStatusCode.InternalServerError));

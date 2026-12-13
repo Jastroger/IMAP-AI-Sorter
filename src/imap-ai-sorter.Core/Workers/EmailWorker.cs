@@ -89,11 +89,12 @@ public sealed class EmailWorker : BackgroundService
             return false;
         }
 
-        var unreadEmailIds = await _imapService.SearchUnreadEmailIdsAsync(cancellationToken);
-        _logger.LogInformation("Found {UnreadCount} unread emails", unreadEmailIds.Count);
-        _statusService.UnreadFetched(unreadEmailIds.Count);
+        var includeRead = _controlService.TakeResortRequest();
+        var messageIds = await _imapService.SearchInboxIdsAsync(includeRead, cancellationToken);
+        _logger.LogInformation("Found {UnreadCount} messages for sorting", messageIds.Count);
+        if (!includeRead) _statusService.UnreadFetched(messageIds.Count);
 
-        if (unreadEmailIds.Count == 0)
+        if (messageIds.Count == 0)
         {
             return true;
         }
@@ -113,7 +114,7 @@ public sealed class EmailWorker : BackgroundService
         _statusService.ReportProgress($"Pipeline gestartet: Batchgröße {batchSize}, {maxClassificationBatches} KI-Batch(es) parallel");
 
         var folderRegistry = new FolderRegistry(availableFolders);
-        var progress = new CycleProgress(unreadEmailIds.Count, _statusService);
+        var progress = new CycleProgress(messageIds.Count, _statusService);
         var classifiedChannel = Channel.CreateUnbounded<ClassifiedEmailBatch>(new UnboundedChannelOptions
         {
             SingleWriter = false,
@@ -126,7 +127,7 @@ public sealed class EmailWorker : BackgroundService
         try
         {
             await FetchAndQueueEmailBatchesAsync(
-                unreadEmailIds,
+                messageIds,
                 batchSize,
                 folderRegistry,
                 classifiedChannel.Writer,
@@ -145,12 +146,12 @@ public sealed class EmailWorker : BackgroundService
             throw;
         }
 
-        _statusService.SetProgress(progress.CompletedCount, unreadEmailIds.Count, $"{progress.CompletedCount} / {unreadEmailIds.Count} bearbeitet");
+        _statusService.SetProgress(progress.CompletedCount, messageIds.Count, $"{progress.CompletedCount} / {messageIds.Count} bearbeitet");
         return !_controlService.IsStopped;
     }
 
     private async Task FetchAndQueueEmailBatchesAsync(
-        IReadOnlyList<UniqueId> unreadEmailIds,
+        IReadOnlyList<UniqueId> messageIds,
         int batchSize,
         FolderRegistry folderRegistry,
         ChannelWriter<ClassifiedEmailBatch> classifiedWriter,
@@ -162,18 +163,18 @@ public sealed class EmailWorker : BackgroundService
         var pendingEmails = new List<EmailDto>(batchSize);
         var batchNumber = 1;
 
-        for (var index = 0; index < unreadEmailIds.Count; index++)
+        for (var index = 0; index < messageIds.Count; index++)
         {
             if (!await _controlService.WaitForCycleContinuationAsync(cancellationToken))
             {
                 return;
             }
 
-            var uid = unreadEmailIds[index];
+            var uid = messageIds[index];
             var position = index + 1;
-            _statusService.SetProgress(progress.CompletedCount, unreadEmailIds.Count, $"Ungelesene E-Mail {position} / {unreadEmailIds.Count} wird geladen");
+            _statusService.SetProgress(progress.CompletedCount, messageIds.Count, $"E-Mail {position} / {messageIds.Count} wird geladen");
 
-            var email = await _imapService.FetchEmailAsync(uid, position, unreadEmailIds.Count, cancellationToken);
+            var email = await _imapService.FetchEmailAsync(uid, position, messageIds.Count, cancellationToken);
             if (email is null)
             {
                 progress.CompleteOne("E-Mail konnte nicht geladen werden");

@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using imap_ai_sorter.Interfaces;
 using imap_ai_sorter.Models;
@@ -452,6 +453,12 @@ Ungelesene E-Mails in diesem Batch:
             return uniqueLeafMatch;
         }
 
+        var uniqueComparableMatch = TryFindUniqueComparableFolder(candidate, availableFolders);
+        if (!string.IsNullOrWhiteSpace(uniqueComparableMatch))
+        {
+            return uniqueComparableMatch;
+        }
+
         return SanitizeNewFolderName(candidate);
     }
 
@@ -482,6 +489,48 @@ Ungelesene E-Mails in diesem Batch:
             .ToArray();
 
         return matches.Length == 1 ? matches[0] : null;
+    }
+
+    private static string? TryFindUniqueComparableFolder(string candidate, IReadOnlyCollection<string> availableFolders)
+    {
+        var candidateKey = BuildComparableFolderKey(candidate);
+        if (string.IsNullOrWhiteSpace(candidateKey))
+        {
+            return null;
+        }
+
+        var matches = availableFolders
+            .Where(folder => string.Equals(BuildComparableFolderKey(folder), candidateKey, StringComparison.Ordinal))
+            .Take(2)
+            .ToArray();
+
+        return matches.Length == 1 ? matches[0] : null;
+    }
+
+    private static string BuildComparableFolderKey(string folderName)
+    {
+        if (string.IsNullOrWhiteSpace(folderName))
+        {
+            return string.Empty;
+        }
+
+        var normalized = folderName.Normalize(NormalizationForm.FormD);
+        var key = new StringBuilder(normalized.Length);
+
+        foreach (var character in normalized)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
+            {
+                continue;
+            }
+
+            if (char.IsLetterOrDigit(character))
+            {
+                key.Append(char.ToLowerInvariant(character));
+            }
+        }
+
+        return key.ToString();
     }
 
     private static string GetLeafFolderName(string folderName)

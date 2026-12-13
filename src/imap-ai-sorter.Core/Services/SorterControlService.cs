@@ -45,6 +45,29 @@ public sealed class SorterControlService
     public void Stop()
         => ChangeState(SorterRunState.Stopped);
 
+    private bool _resortRequested;
+
+    public bool RequestResort()
+    {
+        lock (_sync)
+        {
+            if (_state != SorterRunState.Running || _resortRequested) return false;
+            _resortRequested = true;
+            ReplaceSignalCore().TrySetResult(true);
+            return true;
+        }
+    }
+
+    public bool TakeResortRequest()
+    {
+        lock (_sync)
+        {
+            var pending = _resortRequested;
+            _resortRequested = false;
+            return pending;
+        }
+    }
+
     public void WakeWorker()
     {
         var signal = ReplaceSignal();
@@ -104,6 +127,7 @@ public sealed class SorterControlService
         Task signalTask;
         lock (_sync)
         {
+            if (_resortRequested) return;
             signalTask = _signal.Task;
         }
 
@@ -126,6 +150,7 @@ public sealed class SorterControlService
             }
 
             _state = newState;
+            if (newState == SorterRunState.Stopped) _resortRequested = false;
             signal = ReplaceSignalCore();
         }
 
